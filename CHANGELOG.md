@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.0 (2026-12-15)
+
+
+### Features
+
+* add an install script for the latest release ([07ea731](https://github.com/Nalhin/t3code-streamdeck/commit/07ea731273990b9bbf995d5490f231b2d85f3fdd))
+* merge the Inbox dial into the Summary dial ([dc6dd45](https://github.com/Nalhin/t3code-streamdeck/commit/dc6dd45a7325dc7df9ddec4263698da70234842f))
+* show T3 Code threads, usage and finished work on Stream Deck ([527fccd](https://github.com/Nalhin/t3code-streamdeck/commit/527fccd565c5e84fa7551afcacd081a899501252))
