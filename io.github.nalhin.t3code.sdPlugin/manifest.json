@@ -1,0 +1,167 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"UUID": "io.github.nalhin.t3code",
+	"Name": "T3 Code Sessions",
+	"Version": "0.1.0.0",
+	"Author": "Nalhin",
+	"Description": "Unofficial. Shows your T3 Code threads on Stream Deck: running, waiting for you, done or failed, plus usage limits, spending and what got done.",
+	"Category": "T3 Code Sessions",
+	"CategoryIcon": "imgs/category",
+	"Icon": "imgs/plugin",
+	"CodePath": "bin/plugin.js",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		}
+	],
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "enabled"
+	},
+	"Actions": [
+		{
+			"Name": "Thread",
+			"UUID": "io.github.nalhin.t3code.thread",
+			"Icon": "imgs/thread-icon",
+			"Tooltip": "Shows one of your active T3 Code threads, oldest first, so each thread keeps its key until you settle it. Keys fill left to right, top to bottom. Press to open that thread.",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/thread-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Summary",
+			"UUID": "io.github.nalhin.t3code.summary",
+			"Icon": "imgs/summary-icon",
+			"Tooltip": "Counts active threads that are running, waiting for you, or finished and not settled yet. Press or tap to open the thread that needs you, or the one waiting longest for review.",
+			"Controllers": [
+				"Encoder"
+			],
+			"SupportedInMultiActions": false,
+			"States": [
+				{
+					"Image": "imgs/summary-key",
+					"ShowTitle": false
+				}
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Open next thread",
+					"Touch": "Open next thread"
+				}
+			}
+		},
+		{
+			"Name": "Inbox",
+			"UUID": "io.github.nalhin.t3code.inbox",
+			"Icon": "imgs/inbox-icon",
+			"Tooltip": "Shows the thread that needs you next: waiting for your answer first, then finished threads, oldest first. Turn to step through them, press or tap to open one.",
+			"Controllers": [
+				"Encoder"
+			],
+			"SupportedInMultiActions": false,
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Rotate": "Step through",
+					"Push": "Open thread",
+					"Touch": "Open thread"
+				}
+			},
+			"States": [
+				{
+					"Image": "imgs/thread-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Done",
+			"UUID": "io.github.nalhin.t3code.done",
+			"Icon": "imgs/done-icon",
+			"Tooltip": "Shows what got done over the last 14 days: threads you settled, pull requests merged and agent turns finished. Turn to switch between them, press or tap to open T3 Code.",
+			"Controllers": [
+				"Encoder"
+			],
+			"SupportedInMultiActions": false,
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"Icon": "imgs/done-icon",
+				"TriggerDescription": {
+					"Rotate": "Tasks, PRs or turns",
+					"Push": "Open T3 Code",
+					"Touch": "Open T3 Code"
+				}
+			},
+			"States": [
+				{
+					"Image": "imgs/done-icon",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Codex usage",
+			"UUID": "io.github.nalhin.t3code.codex-usage",
+			"Icon": "imgs/openai-icon",
+			"Tooltip": "Shows how much of your Codex limits is left. Off until you press it once: it then reads your Codex login from ~/.codex/auth.json and asks ChatGPT for your usage. Turn to see the daily API cost estimate and tokens from T3 Code's usage data.",
+			"Controllers": [
+				"Encoder"
+			],
+			"SupportedInMultiActions": false,
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"Icon": "imgs/openai-icon",
+				"TriggerDescription": {
+					"Rotate": "Limits, spending or tokens",
+					"Push": "Turn on or refresh",
+					"Touch": "Turn on or refresh"
+				}
+			},
+			"States": [
+				{
+					"Image": "imgs/openai-icon",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Claude usage",
+			"UUID": "io.github.nalhin.t3code.claude-usage",
+			"Icon": "imgs/claude-icon",
+			"Tooltip": "Shows how much of your Claude 5-hour and weekly limits is left. Off until you press it once: it then reads your Claude Code login from the macOS Keychain and asks Anthropic for your usage. Turn to see the daily API cost estimate and tokens from T3 Code's usage data.",
+			"Controllers": [
+				"Encoder"
+			],
+			"SupportedInMultiActions": false,
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"Icon": "imgs/claude-icon",
+				"TriggerDescription": {
+					"Rotate": "Limits, spending or tokens",
+					"Push": "Turn on or refresh",
+					"Touch": "Turn on or refresh"
+				}
+			},
+			"States": [
+				{
+					"Image": "imgs/claude-icon",
+					"ShowTitle": false
+				}
+			]
+		}
+	],
+	"URL": "https://github.com/Nalhin/t3code-streamdeck"
+}

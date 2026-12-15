@@ -1,0 +1,66 @@
+# T3 Code Sessions for Stream Deck
+
+An unofficial Stream Deck plugin for [T3 Code](https://t3.codes). It puts your active threads on the keys and your usage on the dials, so you can see at a glance what is running, what needs you and how much of your limits is left.
+
+Not affiliated with T3 Tools, Anthropic or OpenAI.
+
+## Actions
+
+**Thread** (key). One of your active T3 Code threads, oldest first, so each thread keeps its key until you settle it. The colour shows the state: blue while running (with a timer), amber and blinking when it needs your answer, green when done, red when failed. The Claude or OpenAI mark shows which provider runs it. Press to open the thread.
+
+**Summary** (dial). How many threads are running, need you, or are finished and waiting for review. Press to open the thread that needs you, or the one waiting longest for review.
+
+**Inbox** (dial). The thread that needs you next: waiting for your answer first, then finished threads. Turn to step through them, press to open one.
+
+**Done** (dial). What got done over the last 14 days. Turn to switch between threads you settled, pull requests merged from T3 threads and agent turns finished. Press to open T3 Code.
+
+**Claude usage** and **Codex usage** (dials). How much of your 5 hour, weekly or monthly limits is left, with an even pace tick and the time until reset. Turn to see the daily API cost estimate and processed tokens for the last 14 days. Both are off until you press them once, see [Privacy](#privacy).
+
+Keys work on any Stream Deck. Dials need a Stream Deck +.
+
+## Requirements
+
+- macOS 12 or later
+- Stream Deck 7.1 or later
+- T3 Code desktop app, tested with 0.1.16
+
+## Install from source
+
+```sh
+npm install
+npm run build
+npm run link
+```
+
+Then restart the Stream Deck app if the actions do not show up. They are in the **T3 Code Sessions** category.
+
+`npm run pack` builds a `.streamDeckPlugin` file in `dist/` that you can double click to install.
+
+## How it works
+
+The plugin reads T3 Code's local state database (`~/.t3/userdata/statev2.sqlite`) read only, once a second. Spending and token charts come from T3 Code's own usage cache and model prices in the same folder. Set `T3CODE_HOME` if your T3 Code data lives elsewhere.
+
+These are T3 Code's internal files, not a public API, so a T3 Code update can break the plugin until it is adapted.
+
+## Privacy
+
+There is no telemetry and nothing is sent anywhere unless you turn on a usage dial.
+
+- **Claude usage**: after you press the dial once, the plugin reads your Claude Code login from the macOS Keychain (macOS asks you to allow this) and sends it only to `api.anthropic.com` to read your usage limits.
+- **Codex usage**: after you press the dial once, the plugin reads your Codex login from `~/.codex/auth.json` (or `$CODEX_HOME`) and sends it only to `chatgpt.com` to read your usage limits.
+
+Both endpoints are undocumented and may change or stop working. Logins are never refreshed, stored or logged by the plugin.
+
+## Development
+
+```sh
+npm run watch      # rebuild and restart the plugin on every change
+npm run validate   # check the manifest
+npm run preview    # render keys and dials to preview/index.html
+```
+
+Developer mode has to be on for `streamdeck restart` to work: run `npx streamdeck dev` once.
+
+## License
+
+MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

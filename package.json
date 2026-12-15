@@ -1,0 +1,38 @@
+{
+  "name": "t3code-streamdeck",
+  "version": "0.1.0",
+  "description": "Unofficial Stream Deck plugin for T3 Code",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nalhin/t3code-streamdeck.git"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rollup -c",
+    "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart io.github.nalhin.t3code\"",
+    "preview": "tsx scripts/preview.mts",
+    "validate": "streamdeck validate io.github.nalhin.t3code.sdPlugin",
+    "link": "streamdeck link io.github.nalhin.t3code.sdPlugin",
+    "restart": "streamdeck restart io.github.nalhin.t3code",
+    "pack": "npm run build && streamdeck pack io.github.nalhin.t3code.sdPlugin --output dist --force"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.8"
+  },
+  "devDependencies": {
+    "@elgato/cli": "^1.10.7",
+    "@elgato/utils": "^0.7.1",
+    "@rollup/plugin-commonjs": "^29.1.2",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@rollup/plugin-terser": "^1.1.0",
+    "@rollup/plugin-typescript": "^12.4.0",
+    "@tsconfig/node24": "^24.0.6",
+    "@types/node": "^24.19.5",
+    "rollup": "^4.71.0",
+    "tslib": "^2.9.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
