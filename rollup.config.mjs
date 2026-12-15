@@ -6,7 +6,7 @@ import path from "node:path";
 import url from "node:url";
 
 const isWatching = !!process.env.ROLLUP_WATCH;
-const sdPlugin = "io.github.nalhin.t3code.sdPlugin";
+const sdPlugin = "io.github.nalhin.t3code-streamdeck.sdPlugin";
 
 export default {
 	input: "src/plugin.ts",

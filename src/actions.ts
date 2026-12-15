@@ -1,6 +1,6 @@
 import { action, SingletonAction } from "@elgato/streamdeck";
 
-const pluginUuid = "io.github.nalhin.t3code";
+const pluginUuid = "io.github.nalhin.t3code-streamdeck";
 
 export const threadKeyUuid = `${pluginUuid}.thread`;
 export const summaryDialUuid = `${pluginUuid}.summary`;
