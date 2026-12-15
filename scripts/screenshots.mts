@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { renderDoneDial, renderHistoryDial, renderInboxDial, renderSummaryDial, renderThreadKey, renderUsageDial } from "../src/render";
+import { renderDoneDial, renderHistoryDial, renderQueueDial, renderSummaryDial, renderThreadKey, renderUsageDial } from "../src/render";
 import { attentionQueue, type DoneStats, type T3Snapshot, type ThreadSnapshot } from "../src/t3-state";
 import type { Provider } from "../src/providers";
 import type { HistoryState, UsageState } from "../src/usage";
@@ -78,9 +78,9 @@ function historyState(metric: "spending" | "tokens", provider: Provider): Histor
 }
 
 const queue = attentionQueue(threads);
-const runningCount = threads.filter((thread) => thread.status === "running").length;
-const inbox = renderInboxDial(queue[0], 0, queue.length, runningCount, true, 0, now);
+const queueDial = (position: number) => renderQueueDial(queue[position], position, queue.length, true, 0, now);
 const summary = renderSummaryDial(snapshot, 1);
+const done = renderDoneDial(doneStats, 0);
 const usage = (provider: Provider) => renderUsageDial(provider, limits[provider], now, 0, 3);
 
 const font = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
@@ -93,7 +93,7 @@ const deckPage: Page = {
 	height: 36 + 2 * 144 + 24 + 34 + 100 + 30 + 64 + 36 + 48,
 	body: `<div style="margin:24px;width:${deviceWidth}px;box-sizing:border-box;padding:36px;background:#050505;border-radius:36px;box-shadow:inset 0 0 0 2px #1f1f22">
 <div style="display:grid;grid-template-columns:repeat(4,144px);gap:24px ${keyGap}px;justify-content:center">${threads.map((thread) => `<div style="width:144px;height:144px;border-radius:18px;overflow:hidden">${renderThreadKey(thread, true, 0, now)}</div>`).join("")}</div>
-<div style="display:flex;margin-top:34px;border-radius:10px;overflow:hidden;width:800px">${[inbox, summary, usage("codex"), usage("claude")].join("")}</div>
+<div style="display:flex;margin-top:34px;border-radius:10px;overflow:hidden;width:800px">${[summary, done, usage("codex"), usage("claude")].join("")}</div>
 <div style="display:flex;justify-content:space-around;margin-top:30px">${Array.from({ length: 4 }, () => `<div style="width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3f3f46,#18181b 70%);box-shadow:0 0 0 2px #27272a"></div>`).join("")}</div>
 </div>`,
 };
@@ -121,10 +121,10 @@ const keysPage: Page = {
 };
 
 const dialRows: [string, [string, string][]][] = [
+	["Summary", [["At rest", summary], ["Turn: what needs you", queueDial(0)], ["Turn again: next to review", queueDial(1)]]],
+	["Done", [["Threads settled", done], ["Turn: PRs merged", renderDoneDial(doneStats, 1)], ["Turn again: agent turns", renderDoneDial(doneStats, 2)]]],
 	["Claude usage", [["Limits", usage("claude")], ["Turn: spending", renderHistoryDial("claude", "spending", historyState("spending", "claude"), 1, 3)], ["Turn again: tokens", renderHistoryDial("claude", "tokens", historyState("tokens", "claude"), 2, 3)]]],
 	["Codex usage", [["Limits", usage("codex")], ["Turn: spending", renderHistoryDial("codex", "spending", historyState("spending", "codex"), 1, 3)], ["Turn again: tokens", renderHistoryDial("codex", "tokens", historyState("tokens", "codex"), 2, 3)]]],
-	["Done", [["Threads settled", renderDoneDial(doneStats, 0)], ["Turn: PRs merged", renderDoneDial(doneStats, 1)], ["Turn again: agent turns", renderDoneDial(doneStats, 2)]]],
-	["Summary and Inbox", [["Summary", summary], ["Inbox", inbox]]],
 ];
 
 const dialsPage: Page = {

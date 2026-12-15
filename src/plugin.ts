@@ -7,19 +7,17 @@ import {
 	ClaudeUsageDial,
 	CodexUsageDial,
 	DoneDial,
-	InboxDial,
 	SummaryDial,
 	ThreadKey,
 	claudeUsageDialUuid,
 	codexUsageDialUuid,
 	doneDialUuid,
-	inboxDialUuid,
 	summaryDialUuid,
 	threadKeyUuid,
 } from "./actions";
 import { fetchClaudeUsage } from "./claude-usage";
 import { fetchCodexUsage } from "./codex-usage";
-import { doneMetrics, renderDoneDial, renderHistoryDial, renderInboxDial, renderUsageOptIn, renderSummaryDial, renderThreadKey, renderUsageDial, toBase64DataUrl, toDataUrl } from "./render";
+import { doneMetrics, renderDoneDial, renderHistoryDial, renderQueueDial, renderUsageOptIn, renderSummaryDial, renderThreadKey, renderUsageDial, toBase64DataUrl, toDataUrl } from "./render";
 import { fetchUsageHistory, type HistoryMetric, type UsageHistory } from "./usage-history";
 import { attentionQueue, readDoneStats, readSnapshot, type DoneStats, type T3Snapshot, type ThreadSnapshot } from "./t3-state";
 import type { Provider } from "./providers";
@@ -29,8 +27,8 @@ type AnyAction = Action<JsonObject>;
 type AnyKeyAction = KeyAction<JsonObject>;
 type AnyDialAction = DialAction<JsonObject>;
 
-interface InboxSelection {
-	index: number;
+interface SummarySelection {
+	position: number;
 	size: number;
 	movedAt: number;
 }
@@ -56,7 +54,7 @@ const t3CodeBundleId = "com.t3tools.t3code";
 const refreshIntervalMs = 1000;
 const usageRefreshIntervalMs = 120_000;
 const historyRefreshIntervalMs = 300_000;
-const inboxResetMs = 20_000;
+const summaryResetMs = 20_000;
 const pageResetMs = 30_000;
 const historyPages: HistoryMetric[] = ["spending", "tokens"];
 const usagePageCount = historyPages.length + 1;
@@ -64,11 +62,10 @@ const doneStatsTtlMs = 30_000;
 
 const threadKey = new ThreadKey();
 const summaryDial = new SummaryDial();
-const inboxDial = new InboxDial();
 const doneDial = new DoneDial();
 const shownImages = new Map<string, string>();
 const threadLinksByAction = new Map<string, string>();
-const inboxByAction = new Map<string, InboxSelection>();
+const summaryByAction = new Map<string, SummarySelection>();
 const pageByAction = new Map<string, PageSelection>();
 let doneStatsCache: { readAt: number; stats: DoneStats | null } | null = null;
 let enabledUsageProviders = new Set<Provider>();
@@ -137,12 +134,6 @@ function openThread(link: string | undefined): void {
 	execFile("open", link === undefined ? ["-b", t3CodeBundleId] : [link]);
 }
 
-function openNextThread(): void {
-	const snapshot = readSnapshotSafely();
-	const thread = snapshot === null ? undefined : attentionQueue(snapshot.threads)[0];
-	openThread(snapshot !== null && thread !== undefined ? threadLink(snapshot.environmentId, thread.id) : undefined);
-}
-
 function createPoller<T extends object>(name: string, intervalMs: number, load: () => Promise<Result<T>>): Poller<T> {
 	let state: Loadable<T> = { kind: "loading" };
 	let requestedAt = 0;
@@ -189,16 +180,20 @@ function renderThreadKeys(keys: AnyKeyAction[], snapshot: T3Snapshot | null, now
 	);
 }
 
-function renderInboxDials(dials: AnyDialAction[], snapshot: T3Snapshot | null, now: number): void {
+function renderSummaryDials(dials: AnyDialAction[], snapshot: T3Snapshot | null, now: number): void {
 	const queue = attentionQueue(snapshot?.threads ?? []);
-	const runningCount = snapshot?.threads.filter((thread) => thread.status === "running").length ?? 0;
 	dials.forEach((dial) => {
-		const previous = inboxByAction.get(dial.id);
-		const index = previous !== undefined && now - previous.movedAt <= inboxResetMs ? Math.min(previous.index, Math.max(0, queue.length - 1)) : 0;
-		inboxByAction.set(dial.id, { index, size: queue.length, movedAt: previous?.movedAt ?? 0 });
-		const thread = queue[index];
+		const previous = summaryByAction.get(dial.id);
+		const position = previous !== undefined && now - previous.movedAt <= summaryResetMs ? Math.min(previous.position, queue.length) : 0;
+		summaryByAction.set(dial.id, { position, size: queue.length, movedAt: previous?.movedAt ?? 0 });
+		const thread = queue[Math.max(0, position - 1)];
 		rememberThreadLink(dial.id, snapshot, thread);
-		showDialImage(dial, renderInboxDial(thread, index, queue.length, runningCount, snapshot?.isServerRunning ?? false, tick, now));
+		showDialImage(
+			dial,
+			position === 0 || thread === undefined
+				? renderSummaryDial(snapshot, tick)
+				: renderQueueDial(thread, position - 1, queue.length, snapshot?.isServerRunning ?? false, tick, now),
+		);
 	});
 }
 
@@ -264,22 +259,20 @@ function renderUsageDials(usageDial: UsageDial, now: number): void {
 function renderDeck(): void {
 	const threadKeys = visibleKeys(threadKey.actions).sort(comparePositions);
 	const summaryDials = visibleDials(summaryDial.actions);
-	const inboxDials = visibleDials(inboxDial.actions);
 	const now = Date.now();
-	if (threadKeys.length + summaryDials.length + inboxDials.length > 0) {
+	if (threadKeys.length + summaryDials.length > 0) {
 		const snapshot = readSnapshotSafely();
 		renderThreadKeys(threadKeys, snapshot, now);
-		renderInboxDials(inboxDials, snapshot, now);
-		summaryDials.forEach((dial) => showDialImage(dial, renderSummaryDial(snapshot, tick)));
+		renderSummaryDials(summaryDials, snapshot, now);
 	}
 	usageDials.forEach((usageDial) => renderUsageDials(usageDial, now));
 	renderDoneDials(now);
 }
 
-function stepInbox(actionId: string, ticks: number): void {
-	const current = inboxByAction.get(actionId) ?? { index: 0, size: 0, movedAt: 0 };
-	const index = Math.min(Math.max(0, current.size - 1), Math.max(0, current.index + ticks));
-	inboxByAction.set(actionId, { ...current, index, movedAt: Date.now() });
+function stepSummary(actionId: string, ticks: number): void {
+	const current = summaryByAction.get(actionId) ?? { position: 0, size: 0, movedAt: 0 };
+	const position = Math.min(current.size, Math.max(0, current.position + ticks));
+	summaryByAction.set(actionId, { ...current, position, movedAt: Date.now() });
 	renderDeck();
 }
 
@@ -298,15 +291,13 @@ function refreshUsage(usageDial: UsageDial, actionId: string): void {
 
 function pressAction(manifestId: string, actionId: string): void {
 	const usageDial = usageDials.find((candidate) => candidate.uuid === manifestId);
-	if (manifestId === threadKeyUuid || manifestId === inboxDialUuid) openThread(threadLinksByAction.get(actionId));
-	else if (manifestId === summaryDialUuid) openNextThread();
+	if (manifestId === threadKeyUuid || manifestId === summaryDialUuid) openThread(threadLinksByAction.get(actionId));
 	else if (manifestId === doneDialUuid) openThread(undefined);
 	else if (usageDial !== undefined) refreshUsage(usageDial, actionId);
 }
 
 streamDeck.actions.registerAction(threadKey);
 streamDeck.actions.registerAction(summaryDial);
-streamDeck.actions.registerAction(inboxDial);
 streamDeck.actions.registerAction(doneDial);
 usageDials.forEach((usageDial) => streamDeck.actions.registerAction(usageDial.action));
 
@@ -318,7 +309,7 @@ streamDeck.actions.onWillAppear((ev) => {
 streamDeck.actions.onWillDisappear((ev) => {
 	shownImages.delete(ev.action.id);
 	threadLinksByAction.delete(ev.action.id);
-	inboxByAction.delete(ev.action.id);
+	summaryByAction.delete(ev.action.id);
 	pageByAction.delete(ev.action.id);
 	setImmediate(renderDeck);
 });
@@ -328,7 +319,7 @@ streamDeck.actions.onDialDown((ev) => pressAction(ev.action.manifestId, ev.actio
 streamDeck.actions.onTouchTap((ev) => pressAction(ev.action.manifestId, ev.action.id));
 
 streamDeck.actions.onDialRotate((ev) => {
-	if (ev.action.manifestId === inboxDialUuid) stepInbox(ev.action.id, ev.payload.ticks);
+	if (ev.action.manifestId === summaryDialUuid) stepSummary(ev.action.id, ev.payload.ticks);
 	else if (ev.action.manifestId === doneDialUuid) turnPage(ev.action.id, ev.payload.ticks, doneMetrics.length);
 	else if (usageDials.some((usageDial) => usageDial.uuid === ev.action.manifestId)) turnPage(ev.action.id, ev.payload.ticks, usagePageCount);
 });

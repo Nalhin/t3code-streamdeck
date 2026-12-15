@@ -175,21 +175,7 @@ export function renderThreadKey(thread: ThreadSnapshot | undefined, isServerRunn
 	);
 }
 
-export function renderInboxDial(
-	thread: ThreadSnapshot | undefined,
-	position: number,
-	total: number,
-	runningCount: number,
-	isServerRunning: boolean,
-	tick: number,
-	now: number,
-): string {
-	if (thread === undefined)
-		return svgDial(
-			"#0a0a0a",
-			text(100, 46, "All clear", `font-size="20" font-weight="700" text-anchor="middle" fill="#e4e4e7"`) +
-				text(100, 72, runningCount > 0 ? `${runningCount} running` : "Nothing running", `font-size="15" text-anchor="middle" fill="#71717a"`),
-		);
+export function renderQueueDial(thread: ThreadSnapshot, position: number, total: number, isServerRunning: boolean, tick: number, now: number): string {
 	const face = threadFace(thread, isServerRunning, tick, now);
 	const { palette } = face;
 	const titleLines = wrapText(thread.title, 18, 2).map((line, index) =>

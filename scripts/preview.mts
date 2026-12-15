@@ -3,8 +3,8 @@ import { join } from "node:path";
 
 import { fetchClaudeUsage } from "../src/claude-usage";
 import { fetchCodexUsage } from "../src/codex-usage";
-import { renderInboxDial, renderSummaryDial, renderThreadKey, renderUsageDial } from "../src/render";
-import { attentionQueue, readSnapshot } from "../src/t3-state";
+import { renderDoneDial, renderSummaryDial, renderThreadKey, renderUsageDial } from "../src/render";
+import { readDoneStats, readSnapshot } from "../src/t3-state";
 import type { UsageResult, UsageState } from "../src/usage";
 
 const outputDir = join(import.meta.dirname, "..", "preview");
@@ -17,13 +17,11 @@ function toState(result: UsageResult): UsageState {
 }
 
 const [claudeUsage, codexUsage] = await Promise.all([fetchClaudeUsage(), fetchCodexUsage()]);
-const queue = attentionQueue(snapshot.threads);
-const runningCount = snapshot.threads.filter((thread) => thread.status === "running").length;
 
 const keys = Array.from({ length: keyCount }, (_, slot) => renderThreadKey(snapshot.threads[slot], snapshot.isServerRunning, 0, now));
 const dials = [
-	renderInboxDial(queue[0], 0, queue.length, runningCount, snapshot.isServerRunning, 0, now),
 	renderSummaryDial(snapshot, 1),
+	renderDoneDial(readDoneStats(now), 0),
 	renderUsageDial("codex", toState(codexUsage), now),
 	renderUsageDial("claude", toState(claudeUsage), now),
 ];

@@ -4,7 +4,7 @@ An unofficial Stream Deck plugin for [T3 Code](https://t3.codes). It puts your a
 
 Not affiliated with T3 Tools, Anthropic or OpenAI.
 
-![A Stream Deck + showing eight T3 Code threads on the keys and the Inbox, Summary, Codex usage and Claude usage dials on the touch strip](docs/images/deck.png)
+![A Stream Deck + showing eight T3 Code threads on the keys and the Summary, Done, Codex usage and Claude usage dials on the touch strip](docs/images/deck.png)
 
 <sub>Rendered by the plugin from sample data.</sub>
 
@@ -14,9 +14,7 @@ Not affiliated with T3 Tools, Anthropic or OpenAI.
 
 ![Thread keys while running, waiting for you, done, failed, stopped and not started](docs/images/thread-keys.png)
 
-**Summary** (dial). How many threads are running, need you, or are finished and waiting for review. Press to open the thread that needs you, or the one waiting longest for review.
-
-**Inbox** (dial). The thread that needs you next: waiting for your answer first, then finished threads. Turn to step through them, press to open one.
+**Summary** (dial). How many threads are running, need you, or are finished and waiting for review. Turn to step through the threads that need you, then the finished ones waiting longest for review; it goes back to the counts after 20 seconds. Press to open the thread shown, or the next one from the counts.
 
 **Done** (dial). What got done over the last 14 days. Turn to switch between threads you settled, pull requests merged from T3 threads and agent turns finished. Press to open T3 Code.
 
