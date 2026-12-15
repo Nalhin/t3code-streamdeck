@@ -16,6 +16,7 @@
     "validate": "streamdeck validate io.github.nalhin.t3code-streamdeck.sdPlugin",
     "link": "streamdeck link io.github.nalhin.t3code-streamdeck.sdPlugin",
     "restart": "streamdeck restart io.github.nalhin.t3code-streamdeck",
+    "screenshots": "tsx scripts/screenshots.mts",
     "pack": "npm run build && streamdeck pack io.github.nalhin.t3code-streamdeck.sdPlugin --output dist --force"
   },
   "dependencies": {

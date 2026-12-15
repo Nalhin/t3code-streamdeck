@@ -4,9 +4,15 @@ An unofficial Stream Deck plugin for [T3 Code](https://t3.codes). It puts your a
 
 Not affiliated with T3 Tools, Anthropic or OpenAI.
 
+![A Stream Deck + showing eight T3 Code threads on the keys and the Inbox, Summary, Codex usage and Claude usage dials on the touch strip](docs/images/deck.png)
+
+<sub>Rendered by the plugin from sample data.</sub>
+
 ## Actions
 
 **Thread** (key). One of your active T3 Code threads, oldest first, so each thread keeps its key until you settle it. The colour shows the state: blue while running (with a timer), amber and blinking when it needs your answer, green when done, red when failed. The Claude or OpenAI mark shows which provider runs it. Press to open the thread.
+
+![Thread keys while running, waiting for you, done, failed, stopped and not started](docs/images/thread-keys.png)
 
 **Summary** (dial). How many threads are running, need you, or are finished and waiting for review. Press to open the thread that needs you, or the one waiting longest for review.
 
@@ -15,6 +21,8 @@ Not affiliated with T3 Tools, Anthropic or OpenAI.
 **Done** (dial). What got done over the last 14 days. Turn to switch between threads you settled, pull requests merged from T3 threads and agent turns finished. Press to open T3 Code.
 
 **Claude usage** and **Codex usage** (dials). How much of your 5 hour, weekly or monthly limits is left, with an even pace tick and the time until reset. Turn to see the daily API cost estimate and processed tokens for the last 14 days. Both are off until you press them once, see [Privacy](#privacy).
+
+![Every dial and the pages you reach by turning it](docs/images/dials.png)
 
 Keys work on any Stream Deck. Dials need a Stream Deck +.
 
@@ -56,7 +64,8 @@ Both endpoints are undocumented and may change or stop working. Logins are never
 ```sh
 npm run watch      # rebuild and restart the plugin on every change
 npm run validate   # check the manifest
-npm run preview    # render keys and dials to preview/index.html
+npm run preview    # render keys and dials from your own T3 data to preview/index.html
+npm run screenshots  # regenerate the README images from sample data (needs Google Chrome)
 ```
 
 Developer mode has to be on for `streamdeck restart` to work: run `npx streamdeck dev` once.
