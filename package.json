@@ -10,6 +10,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "typecheck": "tsc --noEmit",
     "build": "rollup -c",
     "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart io.github.nalhin.t3code-streamdeck\"",
     "preview": "tsx scripts/preview.mts",

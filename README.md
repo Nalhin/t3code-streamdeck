@@ -69,12 +69,15 @@ Both endpoints are undocumented and may change or stop working. Logins are never
 
 ```sh
 npm run watch      # rebuild and restart the plugin on every change
+npm run typecheck  # check the TypeScript
 npm run validate   # check the manifest
 npm run preview    # render keys and dials from your own T3 data to preview/index.html
 npm run screenshots  # regenerate the README images from sample data (needs Google Chrome)
 ```
 
 Developer mode has to be on for `streamdeck restart` to work: run `npx streamdeck dev` once.
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `refactor:`). On every push to `main`, [release-please](https://github.com/googleapis/release-please) keeps a release pull request open with the next version and changelog. Merging it tags the release, and the release workflow attaches the packed plugin and `install.sh`.
 
 ## License
 
