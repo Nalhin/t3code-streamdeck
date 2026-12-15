@@ -30,6 +30,14 @@ Keys work on any Stream Deck. Dials need a Stream Deck +.
 - Stream Deck 7.1 or later
 - T3 Code desktop app, tested with 0.1.16
 
+## Install
+
+```sh
+curl -fsSL https://github.com/Nalhin/t3code-streamdeck/releases/latest/download/install.sh | bash
+```
+
+The script downloads the latest release and opens it in Stream Deck, which asks you to confirm. To pick a version, run it as `curl ... | T3CODE_STREAMDECK_VERSION=0.1.0 bash`. You can also download the `.streamDeckPlugin` file from [Releases](https://github.com/Nalhin/t3code-streamdeck/releases) and double click it.
+
 ## Install from source
 
 ```sh
