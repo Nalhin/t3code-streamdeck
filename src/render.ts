@@ -337,25 +337,80 @@ export function renderUsageDial(provider: Provider, state: UsageState, now: numb
 	return usageFrame(provider, page, pageCount, `<g opacity="${state.isStale ? 0.5 : 1}">${rows}</g>`);
 }
 
-function trendBody(value: string, unit: string, summary: string, values: number[], color: string, isStale: boolean): string {
+interface Point {
+	x: number;
+	y: number;
+}
+
+function monotoneTangents(points: Point[]): number[] {
+	if (points.length < 2) return [0];
+	const slopes = points.slice(1).map((point, index) => {
+		const dx = point.x - points[index].x;
+		return dx === 0 ? 0 : (point.y - points[index].y) / dx;
+	});
+	const tangents = points.map((_, index) => {
+		if (index === 0) return slopes[0];
+		if (index === points.length - 1) return slopes[index - 1];
+		const previous = slopes[index - 1];
+		const next = slopes[index];
+		return previous * next <= 0 ? 0 : (previous + next) / 2;
+	});
+	slopes.forEach((slope, index) => {
+		if (slope === 0) {
+			tangents[index] = 0;
+			tangents[index + 1] = 0;
+			return;
+		}
+		const a = tangents[index] / slope;
+		const b = tangents[index + 1] / slope;
+		const magnitude = a * a + b * b;
+		if (magnitude <= 9) return;
+		const scale = 3 / Math.sqrt(magnitude);
+		tangents[index] = scale * a * slope;
+		tangents[index + 1] = scale * b * slope;
+	});
+	return tangents;
+}
+
+function smoothPath(points: Point[]): string {
+	const tangents = monotoneTangents(points);
+	const format = (value: number) => value.toFixed(2);
+	return points.reduce((path, point, index) => {
+		if (index === 0) return `M${format(point.x)},${format(point.y)}`;
+		const from = points[index - 1];
+		const dx = point.x - from.x;
+		const c1 = `${format(from.x + dx / 3)},${format(from.y + (tangents[index - 1] * dx) / 3)}`;
+		const c2 = `${format(point.x - dx / 3)},${format(point.y - (tangents[index] * dx) / 3)}`;
+		return `${path} C${c1} ${c2} ${format(point.x)},${format(point.y)}`;
+	}, "");
+}
+
+function trendChart(values: number[], color: string): string {
+	const top = 34;
+	const bottom = 86;
 	const highest = Math.max(...values, 0);
-	const chartTop = 32;
-	const chartHeight = 54;
-	const gap = 2;
-	const barWidth = (contentWidth - gap * (values.length - 1)) / values.length;
-	const bars = values
-		.map((value, index) => {
-			const height = highest === 0 ? 0 : Math.max(value > 0 ? 2 : 0, (chartHeight * value) / highest);
-			const x = contentLeft + index * (barWidth + gap);
-			return height === 0
-				? `<rect x="${x}" y="${chartTop + chartHeight - 1}" width="${barWidth}" height="1" fill="#27272a"/>`
-				: `<rect x="${x}" y="${chartTop + chartHeight - height}" width="${barWidth}" height="${height}" rx="1.5" fill="${color}" fill-opacity="${index === values.length - 1 ? 1 : 0.55}"/>`;
-		})
+	const stepX = values.length < 2 ? 0 : contentWidth / (values.length - 1);
+	const points = values.map((value, index) => ({
+		x: contentLeft + index * stepX,
+		y: highest === 0 ? bottom : bottom - (value / highest) * (bottom - top),
+	}));
+	const line = smoothPath(points);
+	const right = contentLeft + contentWidth;
+	const grid = [top, (top + bottom) / 2, bottom]
+		.map((y) => `<line x1="${contentLeft}" x2="${right}" y1="${y}" y2="${y}" stroke="#27272a" stroke-width="1"/>`)
 		.join("");
+	return (
+		grid +
+		`<path d="${line} L${right},${bottom} L${contentLeft},${bottom} Z" fill="${color}" fill-opacity="0.12"/>` +
+		`<path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
+	);
+}
+
+function trendBody(value: string, unit: string, summary: string, values: number[], color: string, isStale: boolean): string {
 	return (
 		`<text x="${contentLeft}" y="21" font-family="${fontFamily}"><tspan font-size="17" font-weight="700" fill="#ffffff">${escapeXml(value)}</tspan><tspan dx="4" font-size="11" fill="#a1a1aa">${escapeXml(unit)}</tspan></text>` +
 		text(contentLeft + contentWidth, 21, summary, `font-size="12" text-anchor="end" fill="#a1a1aa"`) +
-		`<g opacity="${isStale ? 0.5 : 1}">${bars}</g>`
+		`<g opacity="${isStale ? 0.5 : 1}">${trendChart(values, color)}</g>`
 	);
 }
 
