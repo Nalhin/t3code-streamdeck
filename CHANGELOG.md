@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/Nalhin/t3code-streamdeck/compare/v0.1.0...v0.2.0) (2026-12-26)
+
+
+### Features
+
+* draw trends as a line like T3's usage chart ([bc3c049](https://github.com/Nalhin/t3code-streamdeck/commit/bc3c0499a853c01af41cbd45cd59ff1ea8ab729a))
+
 ## 0.1.0 (2026-12-15)
 
 
