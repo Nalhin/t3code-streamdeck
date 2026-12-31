@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Nalhin/t3code-streamdeck/compare/v0.2.0...v0.3.0) (2026-12-31)
+
+
+### Features
+
+* remote sessions support. ([417d79c](https://github.com/Nalhin/t3code-streamdeck/commit/417d79c800436a190939ccf1a84a2634af775052))
+
 ## [0.2.0](https://github.com/Nalhin/t3code-streamdeck/compare/v0.1.0...v0.2.0) (2026-12-26)
 
 
