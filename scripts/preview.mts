@@ -18,7 +18,7 @@ function toState(result: UsageResult): UsageState {
 
 const [claudeUsage, codexUsage] = await Promise.all([fetchClaudeUsage(), fetchCodexUsage()]);
 
-const keys = Array.from({ length: keyCount }, (_, slot) => renderThreadKey(snapshot.threads[slot], snapshot.isServerRunning, 0, now));
+const keys = Array.from({ length: keyCount }, (_, slot) => renderThreadKey(snapshot.threads[slot], 0, now));
 const dials = [
 	renderSummaryDial(snapshot, 1),
 	renderDoneDial(readDoneStats(now), 0),
@@ -43,4 +43,4 @@ console.table(
 		model: thread.model,
 	})),
 );
-console.log(`server running: ${snapshot.isServerRunning}, threads: ${snapshot.threads.length}, preview: ${join(outputDir, "index.html")}`);
+console.log(`server running: ${snapshot.isOnline}, threads: ${snapshot.threads.length}, preview: ${join(outputDir, "index.html")}`);

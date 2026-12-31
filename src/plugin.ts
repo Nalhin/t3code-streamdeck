@@ -19,8 +19,9 @@ import { fetchClaudeUsage } from "./claude-usage";
 import { fetchCodexUsage } from "./codex-usage";
 import { doneMetrics, renderDoneDial, renderHistoryDial, renderQueueDial, renderUsageOptIn, renderSummaryDial, renderThreadKey, renderUsageDial, toBase64DataUrl, toDataUrl } from "./render";
 import { fetchUsageHistory, type HistoryMetric, type UsageHistory } from "./usage-history";
-import { attentionQueue, readDoneStats, readSnapshot, type DoneStats, type T3Snapshot, type ThreadSnapshot } from "./t3-state";
+import { attentionQueue, combineSnapshots, readDoneStats, readSnapshot, type DoneStats, type T3Snapshot, type ThreadSnapshot } from "./t3-state";
 import type { Provider } from "./providers";
+import { Remotes } from "./remotes";
 import type { HistoryState, Loadable, Result, UsageLimit } from "./usage";
 
 type AnyAction = Action<JsonObject>;
@@ -78,13 +79,24 @@ function logError(message: string): void {
 	streamDeck.logger.error(message);
 }
 
-function readSnapshotSafely(): T3Snapshot | null {
+const remotes = new Remotes(logError);
+
+function readLocalSnapshot(): T3Snapshot | null {
 	try {
 		return readSnapshot();
 	} catch (error) {
 		logError(`Could not read T3 Code state: ${error instanceof Error ? error.message : String(error)}`);
 		return null;
 	}
+}
+
+function readAllSnapshots(): T3Snapshot | null {
+	remotes.refresh();
+	return combineSnapshots(
+		readLocalSnapshot(),
+		remotes.threads(),
+		remotes.statuses().some((remote) => remote.isOnline),
+	);
 }
 
 function visibleKeys(actions: Iterable<AnyAction>): AnyKeyAction[] {
@@ -125,8 +137,8 @@ function threadLink(environmentId: string, threadId: string): string {
 	return `t3code://threads/${encodeURIComponent(environmentId)}/${encodeURIComponent(threadId)}`;
 }
 
-function rememberThreadLink(actionId: string, snapshot: T3Snapshot | null, thread: ThreadSnapshot | undefined): void {
-	if (snapshot !== null && thread !== undefined) threadLinksByAction.set(actionId, threadLink(snapshot.environmentId, thread.id));
+function rememberThreadLink(actionId: string, thread: ThreadSnapshot | undefined): void {
+	if (thread !== undefined) threadLinksByAction.set(actionId, threadLink(thread.environmentId, thread.id));
 	else threadLinksByAction.delete(actionId);
 }
 
@@ -174,8 +186,8 @@ function renderThreadKeys(keys: AnyKeyAction[], snapshot: T3Snapshot | null, now
 	groupByDevice(keys).forEach(([, deviceKeys]) =>
 		deviceKeys.forEach((key, slot) => {
 			const thread = snapshot?.threads[slot];
-			rememberThreadLink(key.id, snapshot, thread);
-			showKeyImage(key, renderThreadKey(thread, snapshot?.isServerRunning ?? false, tick, now));
+			rememberThreadLink(key.id, thread);
+			showKeyImage(key, renderThreadKey(thread, tick, now));
 		}),
 	);
 }
@@ -187,12 +199,12 @@ function renderSummaryDials(dials: AnyDialAction[], snapshot: T3Snapshot | null,
 		const position = previous !== undefined && now - previous.movedAt <= summaryResetMs ? Math.min(previous.position, queue.length) : 0;
 		summaryByAction.set(dial.id, { position, size: queue.length, movedAt: previous?.movedAt ?? 0 });
 		const thread = queue[Math.max(0, position - 1)];
-		rememberThreadLink(dial.id, snapshot, thread);
+		rememberThreadLink(dial.id, thread);
 		showDialImage(
 			dial,
 			position === 0 || thread === undefined
 				? renderSummaryDial(snapshot, tick)
-				: renderQueueDial(thread, position - 1, queue.length, snapshot?.isServerRunning ?? false, tick, now),
+				: renderQueueDial(thread, position - 1, queue.length, tick, now),
 		);
 	});
 }
@@ -261,7 +273,7 @@ function renderDeck(): void {
 	const summaryDials = visibleDials(summaryDial.actions);
 	const now = Date.now();
 	if (threadKeys.length + summaryDials.length > 0) {
-		const snapshot = readSnapshotSafely();
+		const snapshot = readAllSnapshots();
 		renderThreadKeys(threadKeys, snapshot, now);
 		renderSummaryDials(summaryDials, snapshot, now);
 	}
@@ -323,6 +335,27 @@ streamDeck.actions.onDialRotate((ev) => {
 	else if (ev.action.manifestId === doneDialUuid) turnPage(ev.action.id, ev.payload.ticks, doneMetrics.length);
 	else if (usageDials.some((usageDial) => usageDial.uuid === ev.action.manifestId)) turnPage(ev.action.id, ev.payload.ticks, usagePageCount);
 });
+
+function sendRemotes(message: string | null = null): void {
+	const statuses = remotes.statuses().map((status) => ({ ...status }));
+	void streamDeck.ui.sendToPropertyInspector({ remotes: statuses, message });
+}
+
+async function handleSettingsMessage(payload: JsonObject): Promise<void> {
+	if (payload.event === "pair" && typeof payload.link === "string") {
+		sendRemotes((await remotes.pair(payload.link)) ?? "Paired");
+		renderDeck();
+	} else if (payload.event === "remove" && typeof payload.environmentId === "string") {
+		remotes.remove(payload.environmentId);
+		sendRemotes();
+		renderDeck();
+	} else {
+		remotes.refresh();
+		sendRemotes();
+	}
+}
+
+streamDeck.ui.onSendToPlugin<JsonObject>((ev) => void handleSettingsMessage(ev.payload));
 
 setInterval(() => {
 	tick += 1;

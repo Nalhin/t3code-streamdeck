@@ -24,6 +24,17 @@ Not affiliated with T3 Tools, Anthropic or OpenAI.
 
 Keys work on any Stream Deck. Dials need a Stream Deck +.
 
+## Remote environments
+
+Threads from T3 Code on other machines can sit next to the ones on this Mac, marked with a cloud. Each machine is paired once:
+
+1. On the other machine, run `t3 pair --scope orchestration:read --label "Stream Deck"`. Add `--tailscale` to reach it over your tailnet.
+2. In Stream Deck, select a **Thread** key or the **Summary** dial, paste the pairing URL and press **Pair**. The link works once and expires after 5 minutes.
+
+The URL has to be reachable from this Mac, so one that starts with `http://127.0.0.1` or `http://localhost` will not work. To open a remote thread by pressing its key, that environment also has to be added in the T3 Code app on this Mac.
+
+If a machine cannot be reached, its last known threads stay on their keys and the active ones show as Offline. Access renews itself while the plugin is in use; after 30 days without contact, pair again. The Done dial and the spending and token charts cover this Mac only.
+
 ## Requirements
 
 - macOS 12 or later
@@ -58,12 +69,14 @@ These are T3 Code's internal files, not a public API, so a T3 Code update can br
 
 ## Privacy
 
-There is no telemetry and nothing is sent anywhere unless you turn on a usage dial.
+There is no telemetry and nothing is sent anywhere unless you turn on a usage dial or pair a remote environment.
 
 - **Claude usage**: after you press the dial once, the plugin reads your Claude Code login from the macOS Keychain (macOS asks you to allow this) and sends it only to `api.anthropic.com` to read your usage limits.
 - **Codex usage**: after you press the dial once, the plugin reads your Codex login from `~/.codex/auth.json` (or `$CODEX_HOME`) and sends it only to `chatgpt.com` to read your usage limits.
 
-Both endpoints are undocumented and may change or stop working. Logins are never refreshed, stored or logged by the plugin.
+- **Remote environments**: the plugin asks each paired machine for its threads every 3 seconds, and only that machine. It requests read only access, whatever the pairing link allows. The access token is kept in `~/Library/Application Support/io.github.nalhin.t3code-streamdeck/remotes.json`, readable only by you. **Remove** deletes it from this Mac; to revoke it as well, use Settings → Sharing & access in T3 Code on the other machine.
+
+The Claude and Codex endpoints are undocumented and may change or stop working. Claude and Codex logins are never refreshed, stored or logged by the plugin.
 
 ## Development
 

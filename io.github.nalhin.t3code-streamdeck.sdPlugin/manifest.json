@@ -27,6 +27,7 @@
 		{
 			"Name": "Thread",
 			"UUID": "io.github.nalhin.t3code-streamdeck.thread",
+			"PropertyInspectorPath": "ui/remotes.html",
 			"Icon": "imgs/thread-icon",
 			"Tooltip": "Shows one of your active T3 Code threads, oldest first, so each thread keeps its key until you settle it. Keys fill left to right, top to bottom. Press to open that thread.",
 			"Controllers": [
@@ -43,6 +44,7 @@
 		{
 			"Name": "Summary",
 			"UUID": "io.github.nalhin.t3code-streamdeck.summary",
+			"PropertyInspectorPath": "ui/remotes.html",
 			"Icon": "imgs/summary-icon",
 			"Tooltip": "Counts active threads that are running, waiting for you, or finished and not settled yet. Turn to step through the threads that need you, then the finished ones. Press or tap to open the thread shown, or the next one from the counts.",
 			"Controllers": [

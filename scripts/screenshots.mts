@@ -24,7 +24,7 @@ const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-const base = { startedAt: null, completedAt: null, effort: null };
+const base = { environmentId: "sample", remoteLabel: null, isOnline: true, createdAt: 0, startedAt: null, completedAt: null, effort: null };
 const threads: ThreadSnapshot[] = [
 	{ ...base, id: "1", title: "Add dark mode toggle", projectTitle: "web-app", status: "running", provider: "claude", model: "claude-opus-5-5", startedAt: now - 12 * minute - 5000 },
 	{ ...base, id: "2", title: "Migrate auth to passkeys", projectTitle: "api", status: "needs-input", provider: "claude", model: "claude-opus-5-5" },
@@ -35,7 +35,7 @@ const threads: ThreadSnapshot[] = [
 	{ ...base, id: "7", title: "Refactor billing service", projectTitle: "api", status: "interrupted", provider: "claude", model: "claude-opus-5-5", completedAt: now - 10 * minute },
 	{ ...base, id: "8", title: "Plan onboarding emails", projectTitle: "web-app", status: "new", provider: "codex", model: "gpt-6-luna" },
 ];
-const snapshot: T3Snapshot = { isServerRunning: true, environmentId: "sample", threads };
+const snapshot: T3Snapshot = { isOnline: true, threads };
 
 const limits: Record<Provider, UsageState> = {
 	claude: {
@@ -78,7 +78,7 @@ function historyState(metric: "spending" | "tokens", provider: Provider): Histor
 }
 
 const queue = attentionQueue(threads);
-const queueDial = (position: number) => renderQueueDial(queue[position], position, queue.length, true, 0, now);
+const queueDial = (position: number) => renderQueueDial(queue[position], position, queue.length, 0, now);
 const summary = renderSummaryDial(snapshot, 1);
 const done = renderDoneDial(doneStats, 0);
 const usage = (provider: Provider) => renderUsageDial(provider, limits[provider], now, 0, 3);
@@ -92,7 +92,7 @@ const deckPage: Page = {
 	width: deviceWidth + 48,
 	height: 36 + 2 * 144 + 24 + 34 + 100 + 30 + 64 + 36 + 48,
 	body: `<div style="margin:24px;width:${deviceWidth}px;box-sizing:border-box;padding:36px;background:#050505;border-radius:36px;box-shadow:inset 0 0 0 2px #1f1f22">
-<div style="display:grid;grid-template-columns:repeat(4,144px);gap:24px ${keyGap}px;justify-content:center">${threads.map((thread) => `<div style="width:144px;height:144px;border-radius:18px;overflow:hidden">${renderThreadKey(thread, true, 0, now)}</div>`).join("")}</div>
+<div style="display:grid;grid-template-columns:repeat(4,144px);gap:24px ${keyGap}px;justify-content:center">${threads.map((thread) => `<div style="width:144px;height:144px;border-radius:18px;overflow:hidden">${renderThreadKey(thread, 0, now)}</div>`).join("")}</div>
 <div style="display:flex;margin-top:34px;border-radius:10px;overflow:hidden;width:800px">${[summary, done, usage("codex"), usage("claude")].join("")}</div>
 <div style="display:flex;justify-content:space-around;margin-top:30px">${Array.from({ length: 4 }, () => `<div style="width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3f3f46,#18181b 70%);box-shadow:0 0 0 2px #27272a"></div>`).join("")}</div>
 </div>`,
@@ -115,7 +115,7 @@ const keysPage: Page = {
 	body: `<div style="box-sizing:border-box;height:100%;padding:28px;background:#111113;border-radius:24px;display:flex;gap:20px">${keyStates
 		.map(
 			([label, thread]) =>
-				`<figure style="margin:0"><div style="width:144px;height:144px;border-radius:18px;overflow:hidden">${renderThreadKey(thread, true, 0, now)}</div><figcaption style="margin-top:10px;font:13px ${font};color:#a1a1aa">${label}</figcaption></figure>`,
+				`<figure style="margin:0"><div style="width:144px;height:144px;border-radius:18px;overflow:hidden">${renderThreadKey(thread, 0, now)}</div><figcaption style="margin-top:10px;font:13px ${font};color:#a1a1aa">${label}</figcaption></figure>`,
 		)
 		.join("")}</div>`,
 };

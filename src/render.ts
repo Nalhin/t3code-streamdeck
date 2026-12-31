@@ -135,8 +135,8 @@ function logo(mark: LogoMark, x: number, y: number, size: number, fill = "#fffff
 	return `<g transform="translate(${x} ${y}) scale(${size / 24})" opacity="${opacity}">${paths}</g>`;
 }
 
-function threadFace(thread: ThreadSnapshot, isServerRunning: boolean, tick: number, now: number): ThreadFace {
-	const isStale = !isServerRunning && (thread.status === "running" || thread.status === "needs-input");
+function threadFace(thread: ThreadSnapshot, tick: number, now: number): ThreadFace {
+	const isStale = !thread.isOnline && (thread.status === "running" || thread.status === "needs-input");
 	return {
 		palette: isStale ? quietPalette("interrupted") : threadPalette(thread, tick),
 		label: isStale ? "Offline" : statusLabels[thread.status],
@@ -156,9 +156,15 @@ function statusMark(face: ThreadFace, provider: Provider | null, cx: number, cy:
 		: `<circle cx="${cx}" cy="${cy}" r="5" fill="none" stroke="${face.palette.accent}" stroke-width="2"/>`;
 }
 
-export function renderThreadKey(thread: ThreadSnapshot | undefined, isServerRunning: boolean, tick: number, now: number): string {
+const remoteIcon = ["M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"];
+
+function placeLabel(thread: ThreadSnapshot): string {
+	return [thread.projectTitle, thread.remoteLabel].filter(Boolean).join(" · ");
+}
+
+export function renderThreadKey(thread: ThreadSnapshot | undefined, tick: number, now: number): string {
 	if (thread === undefined) return svgKey("#000000", "");
-	const face = threadFace(thread, isServerRunning, tick, now);
+	const face = threadFace(thread, tick, now);
 	const { palette } = face;
 	const titleLines = wrapText(thread.title, 12, 3).map((line, index) =>
 		text(9, 60 + index * 23, line, `font-size="18" font-weight="600" fill="${palette.foreground}"`),
@@ -170,13 +176,14 @@ export function renderThreadKey(thread: ThreadSnapshot | undefined, isServerRunn
 			text(31, 28, face.label, `font-size="17" font-weight="700" fill="${palette.foreground}"`),
 			text(136, 28, face.time, `font-size="14" text-anchor="end" fill="${palette.muted}"`),
 			...titleLines,
-			text(9, 134, truncate(thread.projectTitle, 16), `font-size="14" fill="${palette.muted}"`),
+			thread.remoteLabel === null ? "" : strokeIcon(remoteIcon, 120, 121, 16, palette.muted),
+			text(9, 134, truncate(thread.projectTitle, thread.remoteLabel === null ? 16 : 13), `font-size="14" fill="${palette.muted}"`),
 		].join(""),
 	);
 }
 
-export function renderQueueDial(thread: ThreadSnapshot, position: number, total: number, isServerRunning: boolean, tick: number, now: number): string {
-	const face = threadFace(thread, isServerRunning, tick, now);
+export function renderQueueDial(thread: ThreadSnapshot, position: number, total: number, tick: number, now: number): string {
+	const face = threadFace(thread, tick, now);
 	const { palette } = face;
 	const titleLines = wrapText(thread.title, 18, 2).map((line, index) =>
 		text(10, 49 + index * 21, line, `font-size="17" font-weight="600" fill="${palette.foreground}"`),
@@ -188,7 +195,8 @@ export function renderQueueDial(thread: ThreadSnapshot, position: number, total:
 			text(32, 23, face.label, `font-size="16" font-weight="700" fill="${palette.foreground}"`),
 			text(191, 23, face.time, `font-size="14" text-anchor="end" fill="${palette.muted}"`),
 			...titleLines,
-			text(10, 92, truncate(thread.projectTitle, 18), `font-size="13" fill="${palette.muted}"`),
+			thread.remoteLabel === null ? "" : strokeIcon(remoteIcon, 10, 81, 13, palette.muted),
+			text(thread.remoteLabel === null ? 10 : 27, 92, truncate(placeLabel(thread), 18), `font-size="13" fill="${palette.muted}"`),
 			text(191, 92, `${position + 1}/${total}`, `font-size="13" text-anchor="end" fill="${palette.muted}"`),
 		].join(""),
 	);
@@ -468,11 +476,11 @@ interface Summary {
 
 function summarize(snapshot: T3Snapshot, tick: number): Summary {
 	const countOf = (predicate: (thread: ThreadSnapshot) => boolean) => snapshot.threads.filter(predicate).length;
-	const needsInput = countOf((thread) => thread.status === "needs-input");
+	const needsInput = countOf((thread) => thread.isOnline && thread.status === "needs-input");
 	const isAlerting = needsInput > 0 && tick % 2 === 0;
 	return {
 		rows: [
-			{ count: countOf((thread) => thread.status === "running"), label: "running", color: "#3b82f6" },
+			{ count: countOf((thread) => thread.isOnline && thread.status === "running"), label: "running", color: "#3b82f6" },
 			{ count: needsInput, label: "need you", color: isAlerting ? "#ffffff" : "#f59e0b" },
 			{ count: countOf(isReadyForReview), label: "to review", color: "#22c55e" },
 		],
@@ -487,7 +495,7 @@ function summaryTextColor(summary: Summary, count: number): string {
 }
 
 export function renderSummaryDial(snapshot: T3Snapshot | null, tick: number): string {
-	if (snapshot === null || !snapshot.isServerRunning)
+	if (snapshot === null || !snapshot.isOnline)
 		return svgDial(
 			"#0a0a0a",
 			text(100, 46, "T3 Code", `font-size="20" font-weight="700" text-anchor="middle" fill="#d4d4d8"`) +

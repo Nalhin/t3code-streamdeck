@@ -10,12 +10,17 @@ export type ThreadStatus = "needs-input" | "running" | "completed" | "failed" | 
 
 export interface ThreadSnapshot {
 	id: string;
+	environmentId: string;
+	/** Name of the machine the thread runs on; null for this Mac. */
+	remoteLabel: string | null;
+	isOnline: boolean;
 	title: string;
 	projectTitle: string;
 	status: ThreadStatus;
 	provider: Provider | null;
 	model: string | null;
 	effort: string | null;
+	createdAt: number;
 	startedAt: number | null;
 	completedAt: number | null;
 }
@@ -25,8 +30,7 @@ export type DoneMetric = "tasks" | "merged" | "turns";
 export type DoneStats = Record<DoneMetric, number[]>;
 
 export interface T3Snapshot {
-	isServerRunning: boolean;
-	environmentId: string;
+	isOnline: boolean;
 	threads: ThreadSnapshot[];
 }
 
@@ -43,6 +47,7 @@ interface ThreadRow {
 	settled_override: string | null;
 	snoozed_until: string | null;
 	pending_requests: number;
+	created_at: string;
 }
 
 export const t3UserDataDir = join(process.env.T3CODE_HOME ?? join(homedir(), ".t3"), "userdata");
@@ -75,6 +80,7 @@ const threadsQuery = `
 	select
 		t.thread_id,
 		t.title,
+		t.created_at,
 		p.title as project_title,
 		r.status as run_status,
 		r.started_at as run_started_at,
@@ -119,36 +125,45 @@ const doneQueries: Record<DoneMetric, string> = {
 	`,
 };
 
-function parseTime(value: string | null): number | null {
+export function parseTime(value: string | null): number | null {
 	return value === null ? null : Date.parse(value);
 }
 
-function toStatus(row: ThreadRow): ThreadStatus {
-	if (row.run_status === null) return "new";
-	if (activeRunStatuses.has(row.run_status)) return row.pending_requests > 0 ? "needs-input" : "running";
-	if (row.run_status === "failed") return "failed";
-	if (row.run_status === "interrupted" || row.run_status === "rolled_back") return "interrupted";
+export function toStatus(runStatus: string | null, hasPendingRequest: boolean): ThreadStatus {
+	if (runStatus === null) return "new";
+	if (activeRunStatuses.has(runStatus)) return hasPendingRequest ? "needs-input" : "running";
+	if (runStatus === "failed") return "failed";
+	if (runStatus === "interrupted" || runStatus === "rolled_back") return "interrupted";
 	return "completed";
 }
 
-function readEffort(options: string | null): string | null {
+export function readEffort(options: unknown): string | null {
+	if (!Array.isArray(options)) return null;
+	const effort = (options as { id?: string; value?: unknown }[]).find((option) => /effort/i.test(option.id ?? ""));
+	return typeof effort?.value === "string" ? effort.value : null;
+}
+
+function parseOptions(options: string | null): unknown {
 	try {
-		const effort = (JSON.parse(options ?? "[]") as { id?: string; value?: unknown }[]).find((option) => /effort/i.test(option.id ?? ""));
-		return typeof effort?.value === "string" ? effort.value : null;
+		return JSON.parse(options ?? "[]");
 	} catch {
 		return null;
 	}
 }
 
-function toThreadSnapshot(row: ThreadRow): ThreadSnapshot {
+function toThreadSnapshot(row: ThreadRow, environmentId: string, isOnline: boolean): ThreadSnapshot {
 	return {
 		id: row.thread_id,
+		environmentId,
+		remoteLabel: null,
+		isOnline,
 		title: row.title,
 		projectTitle: row.project_title ?? "",
-		status: toStatus(row),
+		status: toStatus(row.run_status, row.pending_requests > 0),
 		provider: toProvider(row.instance_id, row.model),
 		model: row.model,
-		effort: readEffort(row.model_options),
+		effort: readEffort(parseOptions(row.model_options)),
+		createdAt: Date.parse(row.created_at),
 		startedAt: parseTime(row.run_started_at),
 		completedAt: parseTime(row.run_completed_at),
 	};
@@ -159,16 +174,33 @@ export function isReadyForReview(thread: ThreadSnapshot): boolean {
 }
 
 export function attentionQueue(threads: ThreadSnapshot[]): ThreadSnapshot[] {
-	const waitingForInput = threads.filter((thread) => thread.status === "needs-input");
+	const waitingForInput = threads.filter((thread) => thread.isOnline && thread.status === "needs-input");
 	const readyForReview = threads.filter(isReadyForReview).sort((left, right) => (left.completedAt ?? 0) - (right.completedAt ?? 0));
 	return [...waitingForInput, ...readyForReview];
 }
 
-function isActiveRow(row: ThreadRow, now: number): boolean {
-	if (row.run_status !== null && activeRunStatuses.has(row.run_status)) return true;
-	if (row.settled_override === "settled") return false;
-	const snoozedUntil = parseTime(row.snoozed_until);
-	return snoozedUntil === null || snoozedUntil <= now;
+export function isActiveThread(runStatus: string | null, settledOverride: string | null, snoozedUntil: string | null, now: number): boolean {
+	if (runStatus !== null && activeRunStatuses.has(runStatus)) return true;
+	if (settledOverride === "settled") return false;
+	const snoozeEnd = parseTime(snoozedUntil);
+	return snoozeEnd === null || snoozeEnd <= now;
+}
+
+export function readLocalEnvironmentId(): string | null {
+	try {
+		return readFileSync(environmentIdPath, "utf8").trim();
+	} catch {
+		return null;
+	}
+}
+
+/** Merges this Mac's threads with remote ones, oldest first, so each thread keeps its key. */
+export function combineSnapshots(local: T3Snapshot | null, remoteThreads: ThreadSnapshot[], isRemoteOnline: boolean): T3Snapshot | null {
+	if (local === null && remoteThreads.length === 0 && !isRemoteOnline) return null;
+	return {
+		isOnline: isRemoteOnline || (local?.isOnline ?? false),
+		threads: [...(local?.threads ?? []), ...remoteThreads].sort((left, right) => left.createdAt - right.createdAt),
+	};
 }
 
 function isServerRunning(): boolean {
@@ -212,10 +244,13 @@ export function readSnapshot(): T3Snapshot {
 		database.exec("pragma busy_timeout = 500");
 		const rows = database.prepare(threadsQuery).all() as unknown as ThreadRow[];
 		const now = Date.now();
+		const environmentId = readFileSync(environmentIdPath, "utf8").trim();
+		const isOnline = isServerRunning();
 		return {
-			isServerRunning: isServerRunning(),
-			environmentId: readFileSync(environmentIdPath, "utf8").trim(),
-			threads: rows.filter((row) => isActiveRow(row, now)).map(toThreadSnapshot),
+			isOnline,
+			threads: rows
+				.filter((row) => isActiveThread(row.run_status, row.settled_override, row.snoozed_until, now))
+				.map((row) => toThreadSnapshot(row, environmentId, isOnline)),
 		};
 	} finally {
 		database.close();
